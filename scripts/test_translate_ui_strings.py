@@ -11,7 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import translate_ui_strings as ui  # noqa: E402
 
 
-FIXED_TOKENS = ("SKILL.md", "README.md", "phases/", "start-learning", "@rohitg00", "(⌘K)")
+FIXED_TOKENS = ("SKILL.md", "README.md", "phases/", "start-learning", "@rohitg00", "(⌘K)", "{n}")
 
 
 class SourceFileTest(unittest.TestCase):
@@ -88,6 +88,7 @@ class BuildLanguageTest(unittest.TestCase):
             "Use start-learning to begin the course.",
             "Follow @rohitg00",
             "Search (⌘K)",
+            "Every lesson across all {n} phases.",
             "Requires a local clone. Run copied commands from the repository root, the directory containing README.md and phases/.",
         ]
         seen = []
@@ -106,6 +107,16 @@ class BuildLanguageTest(unittest.TestCase):
                     self.assertIn(token, strings[sample])
         self.assertEqual(strings["Open SKILL.md"], "OPEN SKILL.md")
         self.assertEqual(strings["Follow @rohitg00"], "FOLLOW @rohitg00")
+
+    def test_reordered_numbers_keep_their_indices(self):
+        def loss_first(text):
+            placeholders = ui.lessons.SENT_RE.findall(text)
+            self.assertEqual(len(placeholders), 3)
+            step, total, loss = (ui.lessons.SENTINEL.format(i) for i in range(3))
+            return f"Pérdida {loss}, paso {step} de {total}"
+
+        label = ui.translate_label("Step {n1} of {n2}, loss {n3}", loss_first)
+        self.assertEqual(label, "Pérdida {n3}, paso {n1} de {n2}")
 
     def test_placeholder_loss_leaves_the_key_english(self):
         strings, count = ui.build_language(["Open SKILL.md"], {}, {}, lambda s: "opened")
